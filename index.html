@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Космос — путешествие по Вселенной</title>
+<meta name="description" content="Одностраничный лендинг о космосе: факты, планеты, галерея и история космонавтики." />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Inter:wght@300;400;600&display=swap" rel="stylesheet" />
+
+<style>
+/* ============================================================
+   1. ПЕРЕМЕННЫЕ — меняйте цвета и шрифты здесь
+   ============================================================ */
+:root{
+  --bg:#0a0410;
+  --ink:#f6ecdf;
+  --muted:#b9a9a1;
+  --accent:#ffb347;
+  --accent-2:#ff7b54;
+  --accent-3:#ffd166;
+  --magenta:#e056a0;
+  --line:rgba(255,179,71,.14);
+  --radius:18px;
+  --max:1160px;
+  --font-head:'Orbitron',system-ui,sans-serif;
+  --font-body:'Inter',system-ui,sans-serif;
+}
+
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;
+  font-family:var(--font-body);
+  color:var(--ink);
+  line-height:1.65;
+  overflow-x:hidden;
+  -webkit-font-smoothing:antialiased;
+  /* Туманность на фоне (фиксированная) */
+  background:
+    radial-gradient(60% 50% at 82% 4%, rgba(224,86,160,.16), transparent 62%),
+    radial-gradient(55% 45% at 6% 26%, rgba(255,123,84,.13), transparent 62%),
+    radial-gradient(75% 60% at 50% 104%, rgba(255,179,71,.12), transparent 65%),
+    var(--bg);
+  background-attachment:fixed;
+}
+
+h1,h2,h3{font-family:var(--font-head);line-height:1.15;margin:0 0 .55em;letter-spacing:.02em}
+h1{font-size:clamp(2rem,6vw,4.4rem)}
+h2{font-size:clamp(1.5rem,3.6vw,2.5rem)}
+h3{font-size:clamp(1rem,1.8vw,1.2rem)}
+p{margin:0 0 1em}
+a{color:var(--accent);text-decoration:none;transition:color .25s}
+a:hover{color:var(--accent-3)}
+
+.container{width:100%;max-width:var(--max);margin:0 auto;padding:0 20px}
+
+/* Слой звёзд (canvas) */
+#stars{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+
+/* ============================================================
+   2. НАВИГАЦИЯ
+   ============================================================ */
+.nav{
+  position:sticky;top:0;z-index:50;
+  background:rgba(10,4,16,.72);
+  backdrop-filter:blur(14px);
+  -webkit-backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--line);
+}
+.nav__inner{
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+  max-width:var(--max);margin:0 auto;padding:14px 20px;
+}
+.logo{
+  font-family:var(--font-head);font-weight:900;font-size:.95rem;
+  letter-spacing:.24em;color:var(--ink);
+}
+.logo span{color:var(--accent)}
+.nav__links{display:none;gap:26px;list-style:none;margin:0;padding:0;font-size:.78rem;letter-spacing:.12em;text-transform:uppercase}
+.nav__links a{color:var(--muted)}
+.nav__links a:hover{color:var(--accent-3)}
+@media (min-width:900px){ .nav__links{display:flex} }
+
+.lang-btn{
+  background:transparent;border:1px solid var(--line);color:var(--ink);
+  font-family:var(--font-head);font-size:.72rem;letter-spacing:.16em;
+  padding:8px 14px;border-radius:999px;cursor:pointer;transition:.25s;
+}
+.lang-btn:hover{border-color:var(--accent);color:var(--accent);box-shadow:0 0 18px rgba(255,179,71,.3)}
+
+/* ============================================================
+   3. HERO
+   ============================================================ */
+.hero{
+  min-height:100svh;display:grid;place-items:center;text-align:center;
+  padding:120px 20px 80px;position:relative;
+}
+.hero__badge{
+  display:inline-block;font-size:.7rem;letter-spacing:.28em;text-transform:uppercase;
+  color:var(--accent-3);border:1px solid var(--line);border-radius:999px;
+  padding:8px 18px;margin-bottom:26px;background:rgba(255,179,71,.05);
+}
+.hero h1{max-width:16ch;margin-inline:auto;text-shadow:0 0 60px rgba(255,179,71,.22)}
+.hero h1 em{
+  font-style:normal;
+  background:linear-gradient(100deg,var(--accent-3),var(--accent-2),var(--magenta));
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.hero__sub{max-width:56ch;margin:0 auto 36px;color:var(--muted);font-size:clamp(1rem,2vw,1.15rem)}
+
+/* ============================================================
+   4. КНОПКИ
+   ============================================================ */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:10px;
+  font-family:var(--font-head);font-size:.78rem;letter-spacing:.16em;text-transform:uppercase;
+  padding:16px 34px;border-radius:999px;border:1px solid transparent;
+  cursor:pointer;transition:transform .3s, box-shadow .3s, color .3s, border-color .3s;
+}
+.btn--primary{
+  background:linear-gradient(120deg,var(--accent-3),var(--accent-2));
+  color:#1a0a06;font-weight:700;
+}
+.btn--primary:hover{transform:translateY(-2px);box-shadow:0 12px 40px rgba(255,123,84,.45);color:#1a0a06}
+.btn--ghost{border-color:var(--line);color:var(--ink)}
+.btn--ghost:hover{border-color:var(--accent);color:var(--accent)}
+
+/* ============================================================
+   5. СЕКЦИИ
+   ============================================================ */
+.section{padding:clamp(64px,10vw,120px) 0;scroll-margin-top:80px}
+.section__head{max-width:62ch;margin-bottom:clamp(36px,5vw,60px)}
+.section__head p{color:var(--muted);margin:0}
+
+/* --- Факты --- */
+.facts{display:grid;gap:18px;grid-template-columns:1fr}
+@media (min-width:600px){ .facts{grid-template-columns:repeat(2,1fr)} }
+@media (min-width:1024px){ .facts{grid-template-columns:repeat(3,1fr)} }
+.fact{
+  padding:28px;border-radius:var(--radius);border:1px solid var(--line);
+  background:linear-gradient(160deg,rgba(255,179,71,.07),rgba(224,86,160,.05));
+  transition:transform .35s, box-shadow .35s, border-color .35s;
+}
+.fact:hover{
+  transform:translateY(-4px);border-color:rgba(255,179,71,.4);
+  box-shadow:0 18px 50px -20px rgba(255,123,84,.55);
+}
+.fact__num{font-family:var(--font-head);font-weight:700;color:var(--accent-3);font-size:clamp(1.4rem,3vw,2rem);margin-bottom:6px}
+.fact__label{color:var(--muted);font-size:.92rem}
+
+/* --- Планеты --- */
+.planets{display:grid;gap:20px;grid-template-columns:1fr}
+@media (min-width:560px){ .planets{grid-template-columns:repeat(2,1fr)} }
+@media (min-width:1024px){ .planets{grid-template-columns:repeat(4,1fr)} }
+.planet-card{
+  text-align:center;padding:26px 18px 22px;border-radius:var(--radius);
+  border:1px solid var(--line);background:rgba(255,255,255,.02);
+  transition:transform .35s, border-color .35s, background .35s;
+}
+.planet-card:hover{transform:translateY(-6px);border-color:rgba(255,179,71,.35);background:rgba(255,179,71,.04)}
+.planet-card h3{margin-bottom:.4em}
+.planet-card p{color:var(--muted);font-size:.86rem;margin:0}
+
+/* Стилизованные «планеты» — CSS-градиенты вместо фото */
+.planet{
+  width:84px;height:84px;border-radius:50%;margin:0 auto 20px;
+  transition:transform .5s;
+}
+.planet-card:hover .planet{transform:scale(1.08) rotate(8deg)}
+.planet--mercury{background:radial-gradient(circle at 32% 30%,#d8c3ae,#8a7261 55%,#3d2f26);box-shadow:0 0 34px -6px rgba(216,195,174,.5),inset -8px -8px 18px rgba(0,0,0,.6)}
+.planet--venus{background:radial-gradient(circle at 30% 28%,#ffe6a3,#ffb347 50%,#b25c2a);box-shadow:0 0 40px -6px rgba(255,179,71,.65),inset -8px -8px 18px rgba(0,0,0,.45)}
+.planet--earth{background:radial-gradient(circle at 30% 30%,#a8e6cf,#4f9d8f 55%,#1f4a52);box-shadow:0 0 38px -8px rgba(120,220,200,.5),inset -8px -8px 18px rgba(0,0,0,.5)}
+.planet--mars{background:radial-gradient(circle at 32% 28%,#ffb08a,#ff7b54 50%,#8b3a1f);box-shadow:0 0 40px -6px rgba(255,123,84,.6),inset -8px -8px 18px rgba(0,0,0,.5)}
+.planet--jupiter{background:radial-gradient(circle at 30% 30%,#ffe3b8,#d99a63 55%,#7a4b2a);box-shadow:0 0 42px -6px rgba(217,154,99,.55),inset -8px -8px 18px rgba(0,0,0,.5)}
+.planet--saturn{background:radial-gradient(circle at 32% 28%,#fff0cc,#e0b878 55%,#8a6440);box-shadow:0 0 40px -6px rgba(224,184,120,.6),inset -8px -8px 18px rgba(0,0,0,.5)}
+.planet--uranus{background:radial-gradient(circle at 32% 28%,#d8f0e6,#8fc7b6 55%,#3d6b63);box-shadow:0 0 38px -8px rgba(143,199,182,.5),inset -8px -8px 18px rgba(0,0,0,.5)}
+.planet--neptune{background:radial-gradient(circle at 32% 28%,#c9b8f0,#8a7fc9 55%,#3d3168);box-shadow:0 0 38px -8px rgba(138,127,201,.55),inset -8px -8px 18px rgba(0,0,0,.5)}
+
+/* --- Галерея --- */
+.gallery{display:grid;gap:16px;grid-template-columns:1fr}
+@media (min-width:600px){ .gallery{grid-template-columns:repeat(2,1fr)} }
+@media (min-width:1024px){ .gallery{grid-template-columns:repeat(3,1fr)} }
+.shot{
+  margin:0;position:relative;aspect-ratio:4/3;
+  border-radius:var(--radius);overflow:hidden;border:1px solid var(--line);
+}
+.shot figcaption{
+  position:absolute;left:0;right:0;bottom:0;
+  padding:34px 18px 14px;font-size:.85rem;letter-spacing:.04em;color:var(--ink);
+  background:linear-gradient(transparent,rgba(10,4,16,.9));
+  z-index:1;
+}
+/* Плейсхолдеры-градиенты. Чтобы вставить реальное фото:
+   замените блок <figure class="shot shot--N"> на
+   <figure class="shot"><img src="ваше-фото.jpg" alt="..." style="width:100%;height:100%;object-fit:cover"><figcaption>...</figcaption></figure> */
+.shot--1{background:radial-gradient(circle at 30% 40%,#ff9a6b,#a12e5c 45%,#120a1f 85%)}
+.shot--2{background:radial-gradient(circle at 70% 35%,#ffd166,#c2457a 50%,#120a1f 88%)}
+.shot--3{background:radial-gradient(circle at 45% 55%,#ffe3b8,#e056a0 45%,#1a0d24 85%)}
+.shot--4{background:radial-gradient(circle at 60% 45%,#ff7b54,#7a2f6b 55%,#0a0410 90%)}
+.shot--5{background:radial-gradient(circle at 50% 60%,#ffb347,#b23a6a 45%,#0f0818 88%)}
+.shot--6{background:radial-gradient(circle at 35% 50%,#ffd9a0,#d1552f 45%,#140a1c 88%)}
+
+/* --- Таймлайн --- */
+.timeline{list-style:none;margin:0;padding:0 0 0 30px;position:relative;max-width:760px}
+.timeline::before{
+  content:'';position:absolute;left:9px;top:6px;bottom:6px;width:2px;
+  background:linear-gradient(var(--accent-3),var(--accent-2),transparent);
+}
+.tl{position:relative;padding-bottom:34px}
+.tl:last-child{padding-bottom:0}
+.tl::before{
+  content:'';position:absolute;left:-27px;top:8px;width:12px;height:12px;border-radius:50%;
+  background:var(--accent);box-shadow:0 0 14px var(--accent);
+}
+.tl__year{font-family:var(--font-head);color:var(--accent-3);font-size:.9rem;letter-spacing:.18em;margin-bottom:6px}
+.tl h3{margin-bottom:.3em}
+.tl p{color:var(--muted);margin:0;font-size:.95rem}
+
+/* --- CTA --- */
+.cta{
+  text-align:center;padding:clamp(56px,8vw,96px) 24px;border-radius:26px;
+  border:1px solid var(--line);position:relative;overflow:hidden;
+  background:radial-gradient(120% 140% at 50% 0%,rgba(255,123,84,.18),rgba(224,86,160,.08) 45%,transparent 70%);
+}
+.cta h2{font-size:clamp(1.6rem,4vw,2.8rem)}
+.cta p{color:var(--muted);max-width:48ch;margin:0 auto 30px}
+.cta__actions{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+
+/* --- Footer --- */
+.footer{border-top:1px solid var(--line);padding:32px 0;margin-top:60px;font-size:.85rem;color:var(--muted)}
+.footer__inner{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;align-items:center}
+.footer ul{display:flex;gap:18px;list-style:none;margin:0;padding:0}
+
+/* ============================================================
+   6. АНИМАЦИЯ ПОЯВЛЕНИЯ
+   ============================================================ */
+.reveal{opacity:0;transform:translateY(28px);transition:opacity .8s cubic-bezier(.2,.7,.3,1),transform .8s cubic-bezier(.2,.7,.3,1)}
+.reveal.in{opacity:1;transform:none}
+
+/* Небольшая задержка для карточек в сетках */
+.facts .reveal:nth-child(2),
+.planets .reveal:nth-child(2),
+.gallery .reveal:nth-child(2){transition-delay:.08s}
+.facts .reveal:nth-child(3),
+.planets .reveal:nth-child(3),
+.gallery .reveal:nth-child(3){transition-delay:.16s}
+.facts .reveal:nth-child(4),
+.planets .reveal:nth-child(4),
+.gallery .reveal:nth-child(4){transition-delay:.24s}
+.facts .reveal:nth-child(5),
+.planets .reveal:nth-child(5),
+.gallery .reveal:nth-child(5){transition-delay:.32s}
+.facts .reveal:nth-child(6),
+.planets .reveal:nth-child(6),
+.gallery .reveal:nth-child(6){transition-delay:.4s}
+.planets .reveal:nth-child(7){transition-delay:.48s}
+.planets .reveal:nth-child(8){transition-delay:.56s}
+
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .reveal{opacity:1;transform:none;transition:none}
+  .planet-card:hover .planet,.fact:hover,.planet-card:hover{transform:none}
+}
+</style>
+</head>
+<body>
+
+<!-- Фоновый canvas со звёздами -->
+<canvas id="stars" aria-hidden="true"></canvas>
+
+<!-- ================= НАВИГАЦИЯ ================= -->
+<nav class="nav" aria-label="Основная навигация">
+  <div class="nav__inner">
+    <a href="#hero" class="logo">COSMOS<span>.</span></a>
+    <ul class="nav__links">
+      <li><a href="#facts" data-i18n="nav.facts">Факты</a></li>
+      <li><a href="#planets" data-i18n="nav.planets">Планеты</a></li>
+      <li><a href="#gallery" data-i18n="nav.gallery">Галерея</a></li>
+      <li><a href="#timeline" data-i18n="nav.timeline">История</a></li>
+      <li><a href="#cta" data-i18n="nav.cta">К звёздам</a></li>
+    </ul>
+    <button class="lang-btn" id="langBtn" type="button" aria-label="Switch to English">EN</button>
+  </div>
+</nav>
+
+<!-- ================= HERO ================= -->
+<header class="hero" id="hero">
+  <div class="container">
+    <p class="hero__badge" data-i18n="hero.badge">Добро пожаловать во Вселенную</p>
+    <h1 data-i18n-html="hero.title">Космос ближе, <em>чем кажется</em></h1>
+    <p class="hero__sub" data-i18n="hero.sub">Путешествие по звёздам, планетам и великим открытиям человечества — в одном месте.</p>
+    <a href="#facts" class="btn btn--primary" data-i18n="hero.btn">Узнать больше</a>
+  </div>
+</header>
+
+<main>
+
+  <!-- ================= ФАКТЫ ================= -->
+  <section class="section" id="facts">
+    <div class="container">
+      <div class="section__head reveal">
+        <h2 data-i18n="facts.title">Космос в цифрах</h2>
+        <p data-i18n="facts.sub">Несколько фактов, которые меняют масштаб восприятия.</p>
+      </div>
+      <div class="facts">
+        <article class="fact reveal"><div class="fact__num" data-i18n="fact.1.num">13,8 млрд</div><div class="fact__label" data-i18n="fact.1.label">лет — возраст Вселенной</div></article>
+        <article class="fact reveal"><div class="fact__num" data-i18n="fact.2.num">299 792</div><div class="fact__label" data-i18n="fact.2.label">км/с — скорость света</div></article>
+        <article class="fact reveal"><div class="fact__num" data-i18n="fact.3.num">8</div><div class="fact__label" data-i18n="fact.3.label">планет в Солнечной системе</div></article>
+        <article class="fact reveal"><div class="fact__num" data-i18n="fact.4.num">100–400 млрд</div><div class="fact__label" data-i18n="fact.4.label">звёзд в Млечном Пути</div></article>
+        <article class="fact reveal"><div class="fact__num" data-i18n="fact.5.num">−270 °C</div><div class="fact__label" data-i18n="fact.5.label">температура реликтового фона</div></article>
+        <article class="fact reveal"><div class="fact__num" data-i18n="fact.6.num">5 500+</div><div class="fact__label" data-i18n="fact.6.label">подтверждённых экзопланет</div></article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= ПЛАНЕТЫ ================= -->
+  <section class="section" id="planets">
+    <div class="container">
+      <div class="section__head reveal">
+        <h2 data-i18n="planets.title">Солнечная система</h2>
+        <p data-i18n="planets.sub">Восемь миров — от раскалённого Меркурия до ледяного Нептуна.</p>
+      </div>
+      <div class="planets">
+        <article class="planet-card reveal">
+          <div class="planet planet--mercury" aria-hidden="true"></div>
+          <h3 data-i18n="planet.mercury">Меркурий</h3>
+          <p data-i18n="planet.mercury.desc">Самая близкая к Солнцу и самая быстрая планета.</p>
+        </article>
+        <article class="planet-card reveal">
+          <div class="planet planet--venus" aria-hidden="true"></div>
+          <h3 data-i18n="planet.venus">Венера</h3>
+          <p data-i18n="planet.venus.desc">Плотная атмосфера и температура выше 460 °C.</p>
+        </article>
+        <article class="planet-card reveal">
+          <div class="planet planet--earth" aria-hidden="true"></div>
+          <h3 data-i18n="planet.earth">Земля</h3>
+          <p data-i18n="planet.earth.desc">Единственный известный мир с жизнью.</p>
+        </article>
+        <article class="planet-card reveal">
+          <div class="planet planet--mars" aria-hidden="true"></div>
+          <h3 data-i18n="planet.mars">Марс</h3>
+          <p data-i18n="planet.mars.desc">Красная планета с самыми высокими вулканами.</p>
+        </article>
+        <article class="planet-card reveal">
+          <div class="planet planet--jupiter" aria-hidden="true"></div>
+          <h3 data-i18n="planet.jupiter">Юпитер</h3>
+          <p data-i18n="planet.jupiter.desc">Газовый гигант с Большим красным пятном.</p>
+        </article>
+        <article class="planet-card reveal">
+          <div class="planet planet--saturn" aria-hidden="true"></div>
+          <h3 data-i18n="planet.saturn">Сатурн</h3>
+          <p data-i18n="planet.saturn.desc">Кольца из льда и пыли шириной в тысячи километров.</p>
+        </article>
+        <article class="planet-card reveal">
+          <div class="planet planet--uranus" aria-hidden="true"></div>
+          <h3 data-i18n="planet.uranus">Уран</h3>
+          <p data-i18n="planet.uranus.desc">Ледяной гигант, вращающийся «на боку».</p>
+        </article>
+        <article class="planet-card reveal">
+          <div class="planet planet--neptune" aria-hidden="true"></div>
+          <h3 data-i18n="planet.neptune">Нептун</h3>
+          <p data-i18n="planet.neptune.desc">Самая ветреная планета — до 2 100 км/ч.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= ГАЛЕРЕЯ ================= -->
+  <section class="section" id="gallery">
+    <div class="container">
+      <div class="section__head reveal">
+        <h2 data-i18n="gallery.title">Взгляд в глубину</h2>
+        <p data-i18n="gallery.sub">Места, где рождаются и умирают звёзды.</p>
+      </div>
+      <div class="gallery">
+        <figure class="shot shot--1 reveal"><figcaption data-i18n="gallery.1">Туманность Ориона</figcaption></figure>
+        <figure class="shot shot--2 reveal"><figcaption data-i18n="gallery.2">Спиральная галактика</figcaption></figure>
+        <figure class="shot shot--3 reveal"><figcaption data-i18n="gallery.3">Звёздное скопление</figcaption></figure>
+        <figure class="shot shot--4 reveal"><figcaption data-i18n="gallery.4">Крабовидная туманность</figcaption></figure>
+        <figure class="shot shot--5 reveal"><figcaption data-i18n="gallery.5">Млечный Путь</figcaption></figure>
+        <figure class="shot shot--6 reveal"><figcaption data-i18n="gallery.6">Пылевые столпы</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= ТАЙМЛАЙН ================= -->
+  <section class="section" id="timeline">
+    <div class="container">
+      <div class="section__head reveal">
+        <h2 data-i18n="timeline.title">История космонавтики</h2>
+        <p data-i18n="timeline.sub">Шесть событий, которые изменили взгляд человечества на небо.</p>
+      </div>
+      <ol class="timeline">
+        <li class="tl reveal">
+          <div class="tl__year" data-i18n="tl.1.year">1957</div>
+          <h3 data-i18n="tl.1.title">Первый спутник</h3>
+          <p data-i18n="tl.1.text">«Спутник-1» открыл космическую эру.</p>
+        </li>
+        <li class="tl reveal">
+          <div class="tl__year" data-i18n="tl.2.year">1961</div>
+          <h3 data-i18n="tl.2.title">Гагарин</h3>
+          <p data-i18n="tl.2.text">Первый человек в космосе — 108 минут на орбите.</p>
+        </li>
+        <li class="tl reveal">
+          <div class="tl__year" data-i18n="tl.3.year">1969</div>
+          <h3 data-i18n="tl.3.title">Луна</h3>
+          <p data-i18n="tl.3.text">«Аполлон-11» высадил людей на поверхность Луны.</p>
+        </li>
+        <li class="tl reveal">
+          <div class="tl__year" data-i18n="tl.4.year">1990</div>
+          <h3 data-i18n="tl.4.title">Hubble</h3>
+          <p data-i18n="tl.4.text">Орбитальный телескоп показал Вселенную в деталях.</p>
+        </li>
+        <li class="tl reveal">
+          <div class="tl__year" data-i18n="tl.5.year">2012</div>
+          <h3 data-i18n="tl.5.title">Curiosity</h3>
+          <p data-i18n="tl.5.text">Марсоход нашёл следы древних рек на Марсе.</p>
+        </li>
+        <li class="tl reveal">
+          <div class="tl__year" data-i18n="tl.6.year">2021</div>
+          <h3 data-i18n="tl.6.title">James Webb</h3>
+          <p data-i18n="tl.6.text">Инфракрасный телескоп увидел первые галактики.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ================= CTA ================= -->
+  <section class="section" id="cta">
+    <div class="container">
+      <div class="cta reveal">
+        <h2 data-i18n="cta.title">Готов исследовать?</h2>
+        <p data-i18n="cta.text">Космос не заканчивается на этой странице. Продолжай смотреть вверх.</p>
+        <div class="cta__actions">
+          <a href="#hero" class="btn btn--primary" data-i18n="cta.btn">Наверх</a>
+          <a href="https://www.nasa.gov" target="_blank" rel="noopener noreferrer" class="btn btn--ghost" data-i18n="cta.link">Перейти на NASA</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ================= FOOTER ================= -->
+<footer class="footer">
+  <div class="container footer__inner">
+    <p style="margin:0" data-i18n="footer.copy">© 2025 Космос. Сделано с любовью к звёздам.</p>
+    <ul>
+      <li><a href="https://www.nasa.gov" target="_blank" rel="noopener noreferrer">NASA</a></li>
+      <li><a href="https://www.esa.int" target="_blank" rel="noopener noreferrer">ESA</a></li>
+    </ul>
+  </div>
+</footer>
+
+<script>
+/* ============================================================
+   1. СЛОВАРЬ ПЕРЕВОДОВ
+   Здесь меняются все тексты сайта. Добавили ключ в ru — добавьте в en.
+   ============================================================ */
+const i18n = {
+  ru: {
+    'meta.title': 'Космос — путешествие по Вселенной',
+
+    'nav.facts': 'Факты',
+    'nav.planets': 'Планеты',
+    'nav.gallery': 'Галерея',
+    'nav.timeline': 'История',
+    'nav.cta': 'К звёздам',
+
+    'hero.badge': 'Добро пожаловать во Вселенную',
+    'hero.title': 'Космос ближе, <em>чем кажется</em>',
+    'hero.sub': 'Путешествие по звёздам, планетам и великим открытиям человечества — в одном месте.',
+    'hero.btn': 'Узнать больше',
+
+    'facts.title': 'Космос в цифрах',
+    'facts.sub': 'Несколько фактов, которые меняют масштаб восприятия.',
+    'fact.1.num': '13,8 млрд',
+    'fact.1.label': 'лет — возраст Вселенной',
+    'fact.2.num': '299 792',
+    'fact.2.label': 'км/с — скорость света',
+    'fact.3.num': '8',
+    'fact.3.label': 'планет в Солнечной системе',
+    'fact.4.num': '100–400 млрд',
+    'fact.4.label': 'звёзд в Млечном Пути',
+    'fact.5.num': '−270 °C',
+    'fact.5.label': 'температура реликтового фона',
+    'fact.6.num': '5 500+',
+    'fact.6.label': 'подтверждённых экзопланет',
+
+    'planets.title': 'Солнечная система',
+    'planets.sub': 'Восемь миров — от раскалённого Меркурия до ледяного Нептуна.',
+    'planet.mercury': 'Меркурий',
+    'planet.mercury.desc': 'Самая близкая к Солнцу и самая быстрая планета.',
+    'planet.venus': 'Венера',
+    'planet.venus.desc': 'Плотная атмосфера и температура выше 460 °C.',
+    'planet.earth': 'Земля',
+    'planet.earth.desc': 'Единственный известный мир с жизнью.',
+    'planet.mars': 'Марс',
+    'planet.mars.desc': 'Красная планета с самыми высокими вулканами.',
+    'planet.jupiter': 'Юпитер',
+    'planet.jupiter.desc': 'Газовый гигант с Большим красным пятном.',
+    'planet.saturn': 'Сатурн',
+    'planet.saturn.desc': 'Кольца из льда и пыли шириной в тысячи километров.',
+    'planet.uranus': 'Уран',
+    'planet.uranus.desc': 'Ледяной гигант, вращающийся «на боку».',
+    'planet.neptune': 'Нептун',
+    'planet.neptune.desc': 'Самая ветреная планета — до 2 100 км/ч.',
+
+    'gallery.title': 'Взгляд в глубину',
+    'gallery.sub': 'Места, где рождаются и умирают звёзды.',
+    'gallery.1': 'Туманность Ориона',
+    'gallery.2': 'Спиральная галактика',
+    'gallery.3': 'Звёздное скопление',
+    'gallery.4': 'Крабовидная туманность',
+    'gallery.5': 'Млечный Путь',
+    'gallery.6': 'Пылевые столпы',
+
+    'timeline.title': 'История космонавтики',
+    'timeline.sub': 'Шесть событий, которые изменили взгляд человечества на небо.',
+    'tl.1.year': '1957',
+    'tl.1.title': 'Первый спутник',
+    'tl.1.text': '«Спутник-1» открыл космическую эру.',
+    'tl.2.year': '1961',
+    'tl.2.title': 'Гагарин',
+    'tl.2.text': 'Первый человек в космосе — 108 минут на орбите.',
+    'tl.3.year': '1969',
+    'tl.3.title': 'Луна',
+    'tl.3.text': '«Аполлон-11» высадил людей на поверхность Луны.',
+    'tl.4.year': '1990',
+    'tl.4.title': 'Hubble',
+    'tl.4.text': 'Орбитальный телескоп показал Вселенную в деталях.',
+    'tl.5.year': '2012',
+    'tl.5.title': 'Curiosity',
+    'tl.5.text': 'Марсоход нашёл следы древних рек на Марсе.',
+    'tl.6.year': '2021',
+    'tl.6.title': 'James Webb',
+    'tl.6.text': 'Инфракрасный телескоп увидел первые галактики.',
+
+    'cta.title': 'Готов исследовать?',
+    'cta.text': 'Космос не заканчивается на этой странице. Продолжай смотреть вверх.',
+    'cta.btn': 'Наверх',
+    'cta.link': 'Перейти на NASA',
+
+    'footer.copy': '© 2025 Космос. Сделано с любовью к звёздам.'
+  },
+
+  en: {
+    'meta.title': 'Cosmos — a journey through the Universe',
+
+    'nav.facts': 'Facts',
+    'nav.planets': 'Planets',
+    'nav.gallery': 'Gallery',
+    'nav.timeline': 'History',
+    'nav.cta': 'To the stars',
+
+    'hero.badge': 'Welcome to the Universe',
+    'hero.title': 'Space is closer <em>than it seems</em>',
+    'hero.sub': 'A journey through stars, planets and the greatest discoveries of humankind — all in one place.',
+    'hero.btn': 'Learn more',
+
+    'facts.title': 'Space in numbers',
+    'facts.sub': 'A few facts that change the scale of perception.',
+    'fact.1.num': '13.8 bn',
+    'fact.1.label': 'years — the age of the Universe',
+    'fact.2.num': '299,792',
+    'fact.2.label': 'km/s — the speed of light',
+    'fact.3.num': '8',
+    'fact.3.label': 'planets in the Solar System',
+    'fact.4.num': '100–400 bn',
+    'fact.4.label': 'stars in the Milky Way',
+    'fact.5.num': '−270 °C',
+    'fact.5.label': 'cosmic microwave background temperature',
+    'fact.6.num': '5,500+',
+    'fact.6.label': 'confirmed exoplanets',
+
+    'planets.title': 'The Solar System',
+    'planets.sub': 'Eight worlds — from scorching Mercury to icy Neptune.',
+    'planet.mercury': 'Mercury',
+    'planet.mercury.desc': 'The closest planet to the Sun and the fastest one.',
+    'planet.venus': 'Venus',
+    'planet.venus.desc': 'A thick atmosphere and surface temperatures above 460 °C.',
+    'planet.earth': 'Earth',
+    'planet.earth.desc': 'The only known world with life.',
+    'planet.mars': 'Mars',
+    'planet.mars.desc': 'The Red Planet with the tallest volcanoes.',
+    'planet.jupiter': 'Jupiter',
+    'planet.jupiter.desc': 'A gas giant with the Great Red Spot.',
+    'planet.saturn': 'Saturn',
+    'planet.saturn.desc': 'Rings of ice and dust thousands of kilometres wide.',
+    'planet.uranus': 'Uranus',
+    'planet.uranus.desc': 'An ice giant that rotates on its side.',
+    'planet.neptune': 'Neptune',
+    'planet.neptune.desc': 'The windiest planet — up to 2,100 km/h.',
+
+    'gallery.title': 'A look into the deep',
+    'gallery.sub': 'Places where stars are born and die.',
+    'gallery.1': 'Orion Nebula',
+    'gallery.2': 'Spiral galaxy',
+    'gallery.3': 'Star cluster',
+    'gallery.4': 'Crab Nebula',
+    'gallery.5': 'The Milky Way',
+    'gallery.6': 'Pillars of dust',
+
+    'timeline.title': 'History of spaceflight',
+    'timeline.sub': 'Six events that changed how humanity looks at the sky.',
+    'tl.1.year': '1957',
+    'tl.1.title': 'First satellite',
+    'tl.1.text': 'Sputnik-1 opened the space era.',
+    'tl.2.year': '1961',
+    'tl.2.title': 'Gagarin',
+    'tl.2.text': 'The first human in space — 108 minutes in orbit.',
+    'tl.3.year': '1969',
+    'tl.3.title': 'The Moon',
+    'tl.3.text': 'Apollo 11 landed humans on the lunar surface.',
+    'tl.4.year': '1990',
+    'tl.4.title': 'Hubble',
+    'tl.4.text': 'The orbital telescope showed the Universe in detail.',
+    'tl.5.year': '2012',
+    'tl.5.title': 'Curiosity',
+    'tl.5.text': 'The rover found traces of ancient rivers on Mars.',
+    'tl.6.year': '2021',
+    'tl.6.title': 'James Webb',
+    'tl.6.text': 'The infrared telescope saw the first galaxies.',
+
+    'cta.title': 'Ready to explore?',
+    'cta.text': "Space doesn't end on this page. Keep looking up.",
+    'cta.btn': 'Back to top',
+    'cta.link': 'Go to NASA',
+
+    'footer.copy': '© 2025 Cosmos. Made with love for the stars.'
+  }
+};
+
+/* ============================================================
+   2. ПЕРЕКЛЮЧАТЕЛЬ ЯЗЫКА
+   ============================================================ */
+const langBtn = document.getElementById('langBtn');
+let lang = localStorage.getItem('cosmos-lang') || 'ru';
+
+function applyLang(l) {
+  lang = l;
+  localStorage.setItem('cosmos-lang', l);
+  document.documentElement.lang = l;
+
+  // Текст
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const v = i18n[l][el.dataset.i18n];
+    if (v !== undefined) el.textContent = v;
+  });
+
+  // Текст с HTML-разметкой (только hero-заголовок)
+  document.querySelectorAll('[data-i18n-html]').forEach(el => {
+    const v = i18n[l][el.dataset.i18nHtml];
+    if (v !== undefined) el.innerHTML = v;
+  });
+
+  document.title = i18n[l]['meta.title'];
+  langBtn.textContent = l === 'ru' ? 'EN' : 'RU';
+  langBtn.setAttribute('aria-label', l === 'ru' ? 'Switch to English' : 'Переключить на русский');
+}
+
+langBtn.addEventListener('click', () => applyLang(lang === 'ru' ? 'en' : 'ru'));
+applyLang(lang);
+
+/* ============================================================
+   3. АНИМАЦИЯ ПОЯВЛЕНИЯ ПРИ СКРОЛЛЕ
+   ============================================================ */
+const io = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.classList.add('in');
+      io.unobserve(entry.target);
+    }
+  });
+}, { threshold: 0.15, rootMargin: '0px 0px -60px 0px' });
+
+document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+
+/* ============================================================
+   4. ЗВЁЗДНОЕ НЕБО НА CANVAS + ПАРАЛЛАКС
+   ============================================================ */
+const canvas = document.getElementById('stars');
+const ctx = canvas.getContext('2d');
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+let W = 0, H = 0;
+let dpr = Math.min(window.devicePixelRatio || 1, 2);
+let stars = [];
+let scrollY = window.scrollY;
+
+function buildStars() {
+  const count = Math.min(260, Math.round((W * H) / 7000));
+  stars = Array.from({ length: count }, () => {
+    const depth = Math.random(); // 0 — далеко, 1 — близко
+    return {
+      x: Math.random() * W,
+      y: Math.random() * H,
+      r: 0.4 + depth * 1.6,
+      depth,
+      tw: Math.random() * Math.PI * 2,       // фаза мерцания
+      twSpeed: 0.6 + Math.random() * 1.6,     // скорость мерцания
+      warm: Math.random() < 0.22              // часть звёзд тёплые
+    };
+  });
+}
+
+function resizeCanvas() {
+  W = window.innerWidth;
+  H = window.innerHeight;
+  canvas.width = W * dpr;
+  canvas.height = H * dpr;
+  canvas.style.width = W + 'px';
+  canvas.style.height = H + 'px';
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  buildStars();
+}
+
+window.addEventListener('scroll', () => { scrollY = window.scrollY; }, { passive: true });
+window.addEventListener('resize', resizeCanvas);
+
+function drawFrame(time) {
+  ctx.clearRect(0, 0, W, H);
+  const t = time / 1000;
+
+  for (const s of stars) {
+    // Параллакс: близкие звёзды смещаются сильнее при скролле
+    let y = (s.y - scrollY * (0.05 + s.depth * 0.25)) % H;
+    if (y < 0) y += H;
+
+    const alpha = reduceMotion
+      ? 0.35 + s.depth * 0.55
+      : 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * s.twSpeed + s.tw));
+
+    ctx.beginPath();
+    ctx.arc(s.x, y, s.r, 0, Math.PI * 2);
+    ctx.fillStyle = s.warm
+      ? `rgba(255,190,120,${alpha})`
+      : `rgba(246,236,223,${alpha * 0.85})`;
+    ctx.fill();
+  }
+
+  if (!reduceMotion) requestAnimationFrame(drawFrame);
+}
+
+resizeCanvas();
+requestAnimationFrame(drawFrame);
+</script>
+</body>
+</html>
